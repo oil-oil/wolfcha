@@ -698,8 +698,7 @@
   },
   "votingProgress": {
     "votedCount": "{voted}/{total} 已投票",
-    "totalVotes": "总票数 {count}",
-    "waiting": "等待投票中...",
+    "detailsAfterRound": "本轮结算后公布票型",
     "waitingLabel": "等待中:",
     "youSuffix": "(你)"
   },

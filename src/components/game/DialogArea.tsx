@@ -1110,7 +1110,7 @@ export function DialogArea({
               <span className="w-2 h-2 bg-[var(--color-accent)] rounded-full animate-pulse" />
               {gameState.phase === "DAY_BADGE_ELECTION" ? t("dialog.badgeElectionInProgress") : t("dialog.voteInProgress")}
             </div>
-            <VotingProgress gameState={gameState} humanPlayer={humanPlayer} />
+            <VotingProgress gameState={gameState} />
           </div>
         )}
 
