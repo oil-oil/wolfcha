@@ -689,8 +689,7 @@
   ,
   "votingProgress": {
     "votedCount": "{voted}/{total} voted",
-    "totalVotes": "Total {count}",
-    "waiting": "Waiting for votes...",
+    "detailsAfterRound": "Vote details appear after the round is resolved.",
     "waitingLabel": "Waiting:",
     "youSuffix": " (you)"
   }
