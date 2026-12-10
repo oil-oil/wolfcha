@@ -10,6 +10,7 @@ const ZENMUX_API_KEY_STORAGE = "wolfcha_zenmux_api_key";
 const DASHSCOPE_API_KEY_STORAGE = "wolfcha_dashscope_api_key";
 const TOKENDANCE_API_KEY_STORAGE = "wolfcha_tokendance_api_key";
 const TOKENPAY_CONNECTED_STORAGE = "wolfcha_tokenpay_connected";
+const LAST_AUTH_USER_ID_STORAGE = "wolfcha_last_auth_user_id";
 const MODEL_SOURCE_STORAGE = "wolfcha_model_source";
 const MODEL_SOURCE_EXPLICIT_STORAGE = "wolfcha_model_source_explicit_v1";
 const MINIMAX_API_KEY_STORAGE = "wolfcha_minimax_api_key";
@@ -111,6 +112,36 @@ export function setTokenPayConnected(connected: boolean) {
   );
 }
 
+/**
+ * 退出登录或切换账号时清除无效的 TokenPay 连接态与残留的 tokenpay 来源偏好，
+ * 避免新登录用户（例如仅有 1 局赠送额度）被上一个账号的 TokenPay 偏好阻断开局。
+ */
+export function resetTokenPayStateForAuthChange(nextUserId?: string | null): ModelSource {
+  if (!canUseStorage()) return "project";
+  const normalizedNextUserId = typeof nextUserId === "string" ? nextUserId.trim() : "";
+  const previousUserId = readStorage(LAST_AUTH_USER_ID_STORAGE);
+  const accountChanged = !normalizedNextUserId || (Boolean(previousUserId) && previousUserId !== normalizedNextUserId);
+
+  window.localStorage.removeItem(TOKENPAY_CONNECTED_STORAGE);
+
+  if (accountChanged && window.localStorage.getItem(MODEL_SOURCE_STORAGE) === "tokenpay") {
+    window.localStorage.removeItem(MODEL_SOURCE_STORAGE);
+    window.localStorage.removeItem(MODEL_SOURCE_EXPLICIT_STORAGE);
+  }
+
+  if (normalizedNextUserId) {
+    window.localStorage.setItem(LAST_AUTH_USER_ID_STORAGE, normalizedNextUserId);
+  } else {
+    window.localStorage.removeItem(LAST_AUTH_USER_ID_STORAGE);
+  }
+
+  const nextSource = getModelSource();
+  window.dispatchEvent(
+    new CustomEvent(MODEL_SOURCE_CHANGE_EVENT, { detail: nextSource }),
+  );
+  return nextSource;
+}
+
 export function setTokendanceBaseUrl() {
   // TokenDance gateway URL is fixed for custom-key gameplay.
 }
@@ -188,13 +219,17 @@ export function resolveModelSource(options: {
     options.storedSource === "custom"
   ) ? options.storedSource : null;
 
+  // 未连接 TokenPay 时不返回 "tokenpay"，优雅回退到可用来源（如项目赠送局数或本地 Key），
+  // 防止残留的 localStorage 状态死锁在连接弹窗中。
+  const effectiveStoredSource: ModelSource | null =
+    storedSource === "tokenpay" && !options.tokenPayConnected ? null : storedSource;
+
   // 只有用户主动切换过来源，持久化值才具有最高优先级。旧版本会在
   // TokenPay 连接状态返回前自动写入 project，不能把它误当成用户选择。
-  if (storedSource && options.storedSourceExplicit) return storedSource;
+  if (effectiveStoredSource && options.storedSourceExplicit) return effectiveStoredSource;
   if (options.legacyCustomEnabled && options.hasLocalKey) return "custom";
-  if (storedSource === "custom" && options.hasLocalKey) return "custom";
+  if (effectiveStoredSource === "custom" && options.hasLocalKey) return "custom";
   if (options.tokenPayConnected) return "tokenpay";
-  if (storedSource === "tokenpay") return "tokenpay";
   return "project";
 }
 
@@ -402,7 +437,7 @@ export async function validateApiKeyBalance(): Promise<KeyValidationResult> {
       } | null;
       return {
         valid: false,
-        error: data?.error || "TokenPay 账户不可用",
+        error: data?.error || "Token 钱包账户不可用",
         errorCode: data?.recoveryAction || "tokenpay_unavailable",
       };
     } catch (error) {

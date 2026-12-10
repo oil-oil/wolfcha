@@ -193,7 +193,7 @@ export function TokenPayPanel({
 
   if (!connection || (!connection.connected && !reauthorizationRequired)) {
     return (
-      <section className="space-y-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
+      <section className="space-y-3.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
         <div className="flex items-start gap-3">
           <LinkSimple size={21} className="mt-0.5 shrink-0 text-[var(--color-accent)]" />
           <div>
@@ -236,7 +236,7 @@ export function TokenPayPanel({
 
   if (reauthorizationRequired) {
     return (
-      <section className="space-y-4 rounded-xl border border-[var(--color-accent)]/50 bg-[var(--bg-card)] p-5">
+      <section className="space-y-3.5 rounded-lg border border-[var(--color-accent)]/50 bg-[var(--bg-card)] p-4">
         <div className="flex items-start gap-3">
           <WarningCircle size={21} className="mt-0.5 shrink-0 text-[var(--color-accent)]" />
           <div>
@@ -267,8 +267,8 @@ export function TokenPayPanel({
 
   return (
     <>
-      <section className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
-        <div className="flex items-center justify-between gap-3 px-5 pt-5">
+      <section className="overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)]">
+        <div className="flex items-center justify-between gap-3 px-4 pt-4">
           <div className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
             <CheckCircle size={18} weight="fill" className="text-[var(--color-success)]" />
             {t("connectedTitle")}
@@ -284,8 +284,8 @@ export function TokenPayPanel({
           </Button>
         </div>
 
-        <div className="px-5 pb-5 pt-6">
-          <div className="mb-5 flex items-center justify-between gap-4 rounded-lg bg-[var(--bg-secondary)] px-3 py-3">
+        <div className="px-4 pb-4 pt-4">
+          <div className="mb-4 flex items-center justify-between gap-4 rounded-lg bg-[var(--bg-secondary)] px-3 py-3">
             <div>
               <p className="text-sm font-medium text-[var(--text-primary)]">
                 {t("useForGames")}

@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { LinkSimple, CreditCard, Play } from "@phosphor-icons/react";
 
-const LOW_CREDIT_THRESHOLD = 3;
+const LOW_CREDIT_THRESHOLD = 0;
 
 interface LowCreditModalProps {
   open: boolean;
@@ -36,8 +36,10 @@ export function LowCreditModal({
     onOpenTokenPay();
   };
 
+  const isExhausted = credits <= 0;
+
   const handleStartGame = () => {
-    if (credits === 0) {
+    if (isExhausted) {
       onOpenChange(false);
       onOpenPayAsYouGo();
     } else {
@@ -51,10 +53,10 @@ export function LowCreditModal({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="text-[var(--text-primary)]">
-            {t("title")}
+            {isExhausted ? t("titleEmpty") : t("title")}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            {t("description")}
+            {isExhausted ? t("descriptionEmpty") : t("description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -96,14 +98,16 @@ export function LowCreditModal({
               {t("recharge")}
             </Button>
 
-            <button
-              type="button"
-              onClick={handleStartGame}
-              className="w-full py-2 text-sm text-[var(--text-muted)] hover:text-[var(--color-gold)] transition-colors flex items-center justify-center gap-2"
-            >
-              <Play size={16} />
-              {credits === 0 ? t("startGameNoCredits") : t("startGame")}
-            </button>
+            {!isExhausted && (
+              <button
+                type="button"
+                onClick={handleStartGame}
+                className="w-full py-2 text-sm text-[var(--text-muted)] hover:text-[var(--color-gold)] transition-colors flex items-center justify-center gap-2"
+              >
+                <Play size={16} />
+                {t("startGame")}
+              </button>
+            )}
           </div>
         </div>
       </DialogContent>

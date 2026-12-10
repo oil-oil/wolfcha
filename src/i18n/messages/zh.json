@@ -44,6 +44,8 @@
     "account": {
       "viewInfo": "查看账号信息",
       "loggedIn": "已登录",
+      "defaultName": "玩家",
+      "topUp": "充值",
       "remaining": "剩余 {count} 局",
       "tempQuotaShort": "新春 {count} 局",
       "info": "账号信息"
@@ -476,6 +478,7 @@
       "description": "输入邮箱，我们将发送一个登录链接。新用户会自动注册。"
     },
     "fields": {
+      "nickname": "昵称",
       "email": "邮箱",
       "password": "密码"
     },
@@ -610,6 +613,7 @@
     "loggedIn": "已登录",
     "empty": "—",
     "fields": {
+      "nickname": "昵称",
       "email": "邮箱",
       "credits": "剩余额度",
       "springQuota": "新春额度",
@@ -2209,7 +2213,7 @@
       "profile": "信息",
       "custom": "用我自己的 key 玩",
       "payAsYouGo": "充值兑换",
-      "tokenPay": "TokenPay"
+      "tokenPay": "Token 钱包"
     },
     "payAsYouGo": {
       "title": "购买游戏额度",
@@ -2318,17 +2322,17 @@
     }
   },
   "tokenPay": {
-    "connectedShort": "TokenPay 已连接",
-    "loading": "正在读取 TokenPay 状态...",
-    "syncing": "正在同步 TokenPay 连接，请稍候",
+    "connectedShort": "Token 钱包已连接",
+    "loading": "正在读取 Token 钱包状态...",
+    "syncing": "正在同步 Token 钱包连接，请稍候",
     "unknownError": "操作失败，请稍后重试",
-    "disconnectedTitle": "连接 TokenPay",
-    "disconnectedDescription": "连接后可查看 TokenPay 余额，并通过扫码或链接充值。",
-    "connect": "连接 TokenPay",
+    "disconnectedTitle": "连接 Token 钱包",
+    "disconnectedDescription": "连接后可查看 Token 钱包余额，并通过扫码或链接充值。",
+    "connect": "连接 Token 钱包",
     "connecting": "正在连接...",
-    "connectedTitle": "TokenPay 已连接",
-    "useForGames": "使用 TokenPay 对局",
-    "useForGamesDescription": "开启后，本局模型调用从 TokenPay 余额扣费。",
+    "connectedTitle": "Token 钱包已连接",
+    "useForGames": "使用 Token 钱包对局",
+    "useForGamesDescription": "开启后，本局模型调用从 Token 钱包余额扣费。",
     "available": "可用余额",
     "refresh": "刷新",
     "refreshing": "刷新中...",
@@ -2336,10 +2340,10 @@
     "balanceError": "余额读取失败，请重试。",
     "balanceOverdrawn": "余额不足，充值后即可继续使用。",
     "reauthorizeTitle": "需要重新授权",
-    "reauthorizeDescription": "TokenPay 授权已失效，请重新连接后继续使用。",
+    "reauthorizeDescription": "Token 钱包授权已失效，请重新连接后继续使用。",
     "reauthorize": "重新授权",
     "disconnect": "断开",
-    "disconnectTitle": "断开 TokenPay？",
+    "disconnectTitle": "断开 Token 钱包？",
     "disconnectDescription": "断开后 Wolfcha 将不再使用这个 Key，但不会删除 TokenDance 账户中的 Key，也不会影响 Wolfcha 游戏额度。",
     "disconnectCancel": "取消",
     "disconnectConfirm": "确认断开",
@@ -2347,9 +2351,9 @@
     "disconnectError": "断开失败，请重试。",
     "recharge": "充值",
     "redeemCode": "兑换码",
-    "paymentTitle": "TokenPay 充值",
+    "paymentTitle": "Token 钱包充值",
     "paymentDescription": "输入充值金额后，用二维码或支付链接完成付款。",
-    "recoveryTitle": "TokenPay 余额不足",
+    "recoveryTitle": "Token 钱包余额不足",
     "recoveryDescription": "充值到账后会自动继续刚才的请求，无需重新开始对局。",
     "recoveryPaid": "充值已到账，正在继续刚才的请求。",
     "recoveryCancel": "暂不充值",
@@ -2370,7 +2374,7 @@
     "paidRefreshing": "余额刷新中...",
     "paymentExpired": "支付链接已过期，请重新创建。",
     "redemptionTitle": "TokenDance 兑换码",
-    "redemptionDescription": "兑换所得金额会进入 TokenPay 余额，不会增加 Wolfcha 游戏局数。",
+    "redemptionDescription": "兑换所得金额会进入 Token 钱包余额，不会增加 Wolfcha 游戏局数。",
     "redemptionPlaceholder": "输入 TokenDance 兑换码",
     "redemptionAction": "兑换",
     "redemptionLoading": "兑换中...",
@@ -2378,7 +2382,7 @@
     "redemptionSuccess": "兑换成功，已到账 {value}",
     "amount": "金额：{value}",
     "expiresAt": "有效期至 {value}",
-    "oauthError": "TokenPay 连接未完成，请重试。"
+    "oauthError": "Token 钱包连接未完成，请重试。"
   },
   "customCharacter": {
     "title": "自定义角色",
@@ -2455,12 +2459,14 @@
   },
   "lowCreditModal": {
     "title": "额度即将用尽",
+    "titleEmpty": "游戏额度已用尽",
     "description": "您的游戏额度较低，建议补充额度以获得更好的体验。",
+    "descriptionEmpty": "您当前没有剩余游戏额度，请充值或连接 Token 钱包继续对局。",
     "currentCredits": "剩余额度",
     "unit": "局",
     "guidance": "我们是独立开发者，服务器和 AI 调用成本不低。如果你喜欢这个游戏，希望能支持一下我们继续做下去 🙏",
     "buyApiKey": "购买 API Key",
-    "useTokenPay": "使用 TokenPay",
+    "useTokenPay": "使用 Token 钱包",
     "recharge": "充值游戏额度",
     "startGame": "继续开始游戏",
     "startGameNoCredits": "充值游戏额度"
