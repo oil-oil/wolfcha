@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { UserCircle, Key, SignOut, ShareNetwork, Copy, CaretDown, Check, ArrowRight, Eye, EyeSlash, CreditCard } from "@phosphor-icons/react";
  import {
    Dialog,
@@ -51,8 +51,14 @@ import {
   setValidatedZenmuxKey,
   setValidatedDashscopeKey,
   setValidatedTokendanceKey,
+  syncTokenPayConnectionState,
   type ModelSource,
 } from "@/lib/api-keys";
+import {
+  normalizeUserProfileTab,
+  type UserProfileTab,
+} from "@/lib/game-start-credits";
+import { isSyntheticWatchaEmail } from "@/lib/user-display";
 import { getModelLogoPath } from "@/lib/model-logo";
 import { REFERRAL_BONUS_ENABLED, SPRING_CAMPAIGN_ENABLED, REDEMPTION_CODE_ENABLED } from "@/lib/welfare-config";
 import { WatchaPayPurchase } from "@/components/game/WatchaPayPurchase";
@@ -75,6 +81,7 @@ import type { SpringCampaignSnapshot } from "@/lib/spring-campaign";
    open: boolean;
    onOpenChange: (open: boolean) => void;
    email?: string | null;
+   displayName?: string | null;
    credits?: number | null;
    springCampaign?: SpringCampaignSnapshot | null;
    referralCode?: string | null;
@@ -91,13 +98,15 @@ import type { SpringCampaignSnapshot } from "@/lib/spring-campaign";
   onModelSourceChange?: (source: ModelSource) => void;
   onTokenPayConnectionChange?: (connected: boolean) => void;
   onCreditsChange?: () => void;
-  defaultTab?: string;
+  defaultTab?: UserProfileTab;
+  focusTokenWallet?: boolean;
  }
  
  export function UserProfileModal({
    open,
    onOpenChange,
    email,
+   displayName,
    credits,
    springCampaign,
    referralCode,
@@ -110,8 +119,12 @@ import type { SpringCampaignSnapshot } from "@/lib/spring-campaign";
   onTokenPayConnectionChange,
   onCreditsChange,
   defaultTab = "profile",
+  focusTokenWallet = false,
  }: UserProfileModalProps) {
   const t = useTranslations();
+  const tokenWalletSectionRef = useRef<HTMLDivElement | null>(null);
+  const resolvedDefaultTab = normalizeUserProfileTab(defaultTab);
+  const showEmailRow = Boolean(email && !isSyntheticWatchaEmail(email));
   const [zenmuxKey, setZenmuxKeyState] = useState("");
   const [dashscopeKey, setDashscopeKeyState] = useState("");
   const [tokendanceKey, setTokendanceKeyState] = useState("");
@@ -158,6 +171,27 @@ import type { SpringCampaignSnapshot } from "@/lib/spring-campaign";
     if (source !== "custom") setIsCustomKeySetupOpen(false);
     onModelSourceChange?.(source);
   };
+
+  const handleTokenPayConnectionChange = (connected: boolean) => {
+    onTokenPayConnectionChange?.(connected);
+    const nextSource = syncTokenPayConnectionState(connected);
+    setModelSourceState(nextSource);
+    if (nextSource === "tokenpay") {
+      setIsCustomKeySetupOpen(false);
+    }
+    onModelSourceChange?.(nextSource);
+  };
+
+  useEffect(() => {
+    if (!open || resolvedDefaultTab !== "custom" || !focusTokenWallet) return;
+    const frameId = window.requestAnimationFrame(() => {
+      tokenWalletSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [focusTokenWallet, open, resolvedDefaultTab]);
 
    const displayCredits = useMemo(() => {
     if (credits === null || credits === undefined) return t("userProfile.empty");
@@ -523,21 +557,36 @@ import type { SpringCampaignSnapshot } from "@/lib/spring-campaign";
           <DialogDescription>{t("userProfile.description")}</DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue={defaultTab} key={defaultTab}>
+        <Tabs
+          defaultValue={resolvedDefaultTab}
+          key={`${open ? "open" : "closed"}-${resolvedDefaultTab}-${focusTokenWallet ? "tw" : "std"}`}
+        >
           <TabsList className="gap-3 overflow-x-auto sm:gap-4">
             <TabsTrigger value="profile">{t("customKey.tabs.profile")}</TabsTrigger>
             <TabsTrigger value="payAsYouGo">{t("customKey.tabs.payAsYouGo")}</TabsTrigger>
-            <TabsTrigger value="tokenpay">{t("customKey.tabs.tokenPay")}</TabsTrigger>
             <TabsTrigger value="custom">{t("customKey.tabs.custom")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile">
                 <div className="space-y-4">
                   <div className="rounded-lg border-2 border-[var(--border-color)] bg-[var(--bg-card)] p-3 space-y-2 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[var(--text-muted)]">{t("userProfile.fields.email")}</span>
-                      <span className="text-[var(--text-primary)]">{email ?? t("userProfile.loggedIn")}</span>
-                    </div>
+                    {displayName && (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[var(--text-muted)]">{t("userProfile.fields.nickname")}</span>
+                        <span className="truncate text-[var(--text-primary)]">{displayName}</span>
+                      </div>
+                    )}
+                    {showEmailRow ? (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[var(--text-muted)]">{t("userProfile.fields.email")}</span>
+                        <span className="truncate text-[var(--text-primary)]">{email}</span>
+                      </div>
+                    ) : !displayName ? (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[var(--text-muted)]">{t("userProfile.fields.email")}</span>
+                        <span className="text-[var(--text-primary)]">{t("userProfile.loggedIn")}</span>
+                      </div>
+                    ) : null}
                     <div className="flex items-center justify-between">
                       <span className="text-[var(--text-muted)]">{t("userProfile.fields.credits")}</span>
                       <span className="text-[var(--text-primary)]">{displayCredits}</span>
@@ -644,19 +693,27 @@ import type { SpringCampaignSnapshot } from "@/lib/spring-campaign";
             </div>
           </TabsContent>
 
-          <TabsContent value="tokenpay">
-            <TokenPayPanel
-              active={modelSource === "tokenpay"}
-              onActiveChange={(active) => {
-                changeModelSource(active ? "tokenpay" : getAlternativeModelSource("tokenpay"));
-              }}
-              onConnectionChange={onTokenPayConnectionChange}
-            />
-          </TabsContent>
-
           <TabsContent value="custom">
-            <div className="space-y-5">
-              {/* 1. Enable custom key */}
+            <div className="space-y-4">
+              {/* 1. Token Wallet (preferred quick option) */}
+              <div
+                ref={tokenWalletSectionRef}
+                className={
+                  focusTokenWallet
+                    ? "rounded-lg ring-2 ring-[var(--color-accent)]/55 transition-shadow"
+                    : undefined
+                }
+              >
+                <TokenPayPanel
+                  active={modelSource === "tokenpay"}
+                  onActiveChange={(active) => {
+                    changeModelSource(active ? "tokenpay" : getAlternativeModelSource("tokenpay"));
+                  }}
+                  onConnectionChange={handleTokenPayConnectionChange}
+                />
+              </div>
+
+              {/* 2. Enable custom key */}
               <section className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
                 <div className="flex items-center justify-between gap-4">
                   <div>

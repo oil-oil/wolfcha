@@ -5,7 +5,7 @@ export async function POST() {
   return NextResponse.json(
     {
       code: "payment_method_retired",
-      error: "此支付方式已停用，请刷新页面后使用爱猹收或 TokenPay。",
+      error: "此支付方式已停用，请刷新页面后使用爱猹收或 Token 钱包。",
     },
     { status: 410, headers: { "Cache-Control": "no-store" } },
   );

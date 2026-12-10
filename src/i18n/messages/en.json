@@ -44,6 +44,8 @@
     "account": {
       "viewInfo": "View account details",
       "loggedIn": "Signed in",
+      "defaultName": "Player",
+      "topUp": "Top Up",
       "remaining": "{count} games remaining",
       "tempQuotaShort": "Spring {count}",
       "info": "Account Info"
@@ -458,6 +460,7 @@
       "description": "Enter your email and we'll send a login link. New users will be registered automatically."
     },
     "fields": {
+      "nickname": "Nickname",
       "email": "Email",
       "password": "Password"
     },
@@ -595,6 +598,7 @@
     "loggedIn": "Signed in",
     "empty": "—",
     "fields": {
+      "nickname": "Nickname",
       "email": "Email",
       "credits": "Credits",
       "springQuota": "LNY quota",
@@ -2127,7 +2131,7 @@
       "profile": "Profile",
       "custom": "Use my own key",
       "payAsYouGo": "Top Up",
-      "tokenPay": "TokenPay"
+      "tokenPay": "Token Wallet"
     },
     "payAsYouGo": {
       "title": "Buy Game Credits",
@@ -2236,17 +2240,17 @@
     }
   },
   "tokenPay": {
-    "connectedShort": "TokenPay connected",
-    "loading": "Loading TokenPay status...",
-    "syncing": "Syncing your TokenPay connection. Please wait.",
+    "connectedShort": "Token Wallet connected",
+    "loading": "Loading Token Wallet status...",
+    "syncing": "Syncing your Token Wallet connection. Please wait.",
     "unknownError": "The action failed. Please try again.",
-    "disconnectedTitle": "Connect TokenPay",
-    "disconnectedDescription": "Connect to view your TokenPay balance and recharge with a QR code or payment link.",
-    "connect": "Connect TokenPay",
+    "disconnectedTitle": "Connect Token Wallet",
+    "disconnectedDescription": "Connect to view your Token Wallet balance and recharge with a QR code or payment link.",
+    "connect": "Connect Token Wallet",
     "connecting": "Connecting...",
-    "connectedTitle": "TokenPay connected",
-    "useForGames": "Use TokenPay for games",
-    "useForGamesDescription": "When enabled, model usage is charged to your TokenPay balance.",
+    "connectedTitle": "Token Wallet connected",
+    "useForGames": "Use Token Wallet for games",
+    "useForGamesDescription": "When enabled, model usage is charged to your Token Wallet balance.",
     "available": "Available balance",
     "refresh": "Refresh",
     "refreshing": "Refreshing...",
@@ -2254,10 +2258,10 @@
     "balanceError": "Failed to load balance. Please try again.",
     "balanceOverdrawn": "Your balance is low. Recharge to continue.",
     "reauthorizeTitle": "Reauthorization required",
-    "reauthorizeDescription": "Your TokenPay authorization has expired. Reconnect to continue.",
+    "reauthorizeDescription": "Your Token Wallet authorization has expired. Reconnect to continue.",
     "reauthorize": "Reauthorize",
     "disconnect": "Disconnect",
-    "disconnectTitle": "Disconnect TokenPay?",
+    "disconnectTitle": "Disconnect Token Wallet?",
     "disconnectDescription": "Wolfcha will stop using this key. The key remains in your TokenDance account, and your Wolfcha credits are unaffected.",
     "disconnectCancel": "Cancel",
     "disconnectConfirm": "Disconnect",
@@ -2265,9 +2269,9 @@
     "disconnectError": "Disconnect failed. Please try again.",
     "recharge": "Recharge",
     "redeemCode": "Redeem code",
-    "paymentTitle": "Recharge with TokenPay",
+    "paymentTitle": "Recharge with Token Wallet",
     "paymentDescription": "Enter an amount, then pay with the QR code or payment link.",
-    "recoveryTitle": "TokenPay balance is low",
+    "recoveryTitle": "Token Wallet balance is low",
     "recoveryDescription": "Once payment arrives, Wolfcha will automatically continue the interrupted request.",
     "recoveryPaid": "Payment received. Continuing the interrupted request.",
     "recoveryCancel": "Not now",
@@ -2288,7 +2292,7 @@
     "paidRefreshing": "Refreshing balance...",
     "paymentExpired": "This payment link has expired. Create a new one.",
     "redemptionTitle": "TokenDance redemption code",
-    "redemptionDescription": "Redeemed funds go to your TokenPay balance and do not add Wolfcha game credits.",
+    "redemptionDescription": "Redeemed funds go to your Token Wallet balance and do not add Wolfcha game credits.",
     "redemptionPlaceholder": "Enter a TokenDance redemption code",
     "redemptionAction": "Redeem",
     "redemptionLoading": "Redeeming...",
@@ -2296,7 +2300,7 @@
     "redemptionSuccess": "Redeemed successfully: {value}",
     "amount": "Amount: {value}",
     "expiresAt": "Expires {value}",
-    "oauthError": "TokenPay connection was not completed. Please try again."
+    "oauthError": "Token Wallet connection was not completed. Please try again."
   },
   "customCharacter": {
     "title": "Custom Characters",
@@ -2373,12 +2377,14 @@
   },
   "lowCreditModal": {
     "title": "Running Low on Credits",
+    "titleEmpty": "Out of Game Credits",
     "description": "Your game credits are running low. Consider recharging for a better experience.",
+    "descriptionEmpty": "You have no game credits left. Top up or connect your Token Wallet to keep playing.",
     "currentCredits": "Credits Left",
     "unit": "games",
     "guidance": "We're indie developers, and server & AI costs add up. If you enjoy this game, your support helps us keep it running 🙏",
     "buyApiKey": "Get API Key",
-    "useTokenPay": "Use TokenPay",
+    "useTokenPay": "Use Token Wallet",
     "recharge": "Buy Game Credits",
     "startGame": "Continue Playing",
     "startGameNoCredits": "Buy Game Credits"

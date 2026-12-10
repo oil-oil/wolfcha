@@ -1,8 +1,9 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { FingerprintSimple, PawPrint, Sparkle, Wrench, GearSix, UserCircle, GithubLogo, Star, EnvelopeSimple, Handshake, DotsThreeOutlineVertical, Users, UsersFour } from "@phosphor-icons/react";
+import { Coins, FingerprintSimple, PawPrint, Sparkle, User, Wrench, GearSix, UserCircle, GithubLogo, Star, EnvelopeSimple, Handshake, DotsThreeOutlineVertical, Users, UsersFour } from "@phosphor-icons/react";
 import { WerewolfIcon } from "@/components/icons/FlatIcons";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +18,17 @@ import { SharePanel } from "@/components/game/SharePanel";
 import { AccountModal } from "@/components/game/AccountModal";
 import { ResetPasswordModal } from "@/components/game/ResetPasswordModal";
 import { UserProfileModal } from "@/components/game/UserProfileModal";
-import { LowCreditModal, LOW_CREDIT_THRESHOLD } from "@/components/game/LowCreditModal";
+import { LowCreditModal } from "@/components/game/LowCreditModal";
+import {
+  resolveTopUpTarget,
+  shouldShowInsufficientCreditsModal,
+  type UserProfileTab,
+} from "@/lib/game-start-credits";
+import {
+  getUserAvatarInitial,
+  getUserAvatarUrl,
+  getUserDisplayName,
+} from "@/lib/user-display";
 import { LocaleSwitcher } from "@/components/game/LocaleSwitcher";
 import { CustomCharacterModal } from "@/components/game/CustomCharacterModal";
 import { useCustomCharacters } from "@/hooks/useCustomCharacters";
@@ -300,7 +311,8 @@ export function WelcomeScreen({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCustomCharacterOpen, setIsCustomCharacterOpen] = useState(false);
   const [isLowCreditOpen, setIsLowCreditOpen] = useState(false);
-  const [userProfileDefaultTab, setUserProfileDefaultTab] = useState<string | undefined>(undefined);
+  const [userProfileDefaultTab, setUserProfileDefaultTab] = useState<UserProfileTab | undefined>(undefined);
+  const [focusTokenWallet, setFocusTokenWallet] = useState(false);
   const [tokenPayConnected, setTokenPayConnectedState] = useState(false);
   const tokenPaySyncVersionRef = useRef(0);
   const tokenPaySyncInFlightRef = useRef<{
@@ -354,6 +366,25 @@ export function WelcomeScreen({
   const mayHaveUnclaimedSpringQuota = springCampaignActiveNow && !isSpringCampaignForToday;
   const springFestivalSeenKey = `wolfcha:${SPRING_CAMPAIGN_CODE}:welcome_seen`;
 
+  const openUserProfile = useCallback(
+    (tab: UserProfileTab, options?: { focusTokenWallet?: boolean }) => {
+      setUserProfileDefaultTab(tab);
+      setFocusTokenWallet(Boolean(options?.focusTokenWallet));
+      setIsUserProfileOpen(true);
+    },
+    [],
+  );
+
+  const userDisplayName = useMemo(
+    () => getUserDisplayName(user, t("welcome.account.defaultName")),
+    [t, user],
+  );
+  const userAvatarUrl = useMemo(() => getUserAvatarUrl(user), [user]);
+  const userAvatarInitial = useMemo(
+    () => getUserAvatarInitial(userDisplayName),
+    [userDisplayName],
+  );
+
   useEffect(() => {
     if (locale === "en") setIsGroupOpen(false);
   }, [locale]);
@@ -376,15 +407,14 @@ export function WelcomeScreen({
     tokenPayQueryHandledRef.current = true;
     url.searchParams.delete("tokenpay");
     window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
-    setUserProfileDefaultTab("tokenpay");
-    setIsUserProfileOpen(true);
+    openUserProfile("custom", { focusTokenWallet: true });
     if (tokenPayResult === "connected") {
       setModelSource("tokenpay");
     }
     if (tokenPayErrorResults.has(tokenPayResult)) {
       toast.error(t("tokenPay.oauthError"));
     }
-  }, [t]);
+  }, [openUserProfile, t]);
 
   useEffect(() => {
     if (!springCampaignActiveNow) return;
@@ -703,8 +733,7 @@ export function WelcomeScreen({
   const openTokenPayConnection = (reauthorize: boolean) => {
     syncTokenPayConnectionState(false);
     setTokenPayConnectedState(false);
-    setUserProfileDefaultTab("tokenpay");
-    setIsUserProfileOpen(true);
+    openUserProfile("custom", { focusTokenWallet: true });
     toast.error(
       t(reauthorize ? "tokenPay.reauthorizeTitle" : "tokenPay.disconnectedTitle"),
       {
@@ -740,8 +769,7 @@ export function WelcomeScreen({
     if (REFERRAL_BONUS_ENABLED) {
       setIsShareOpen(true);
     } else {
-      setUserProfileDefaultTab("payAsYouGo");
-      setIsUserProfileOpen(true);
+      openUserProfile("payAsYouGo");
     }
     toast.error(t("welcome.toast.creditFail.title"), { description: t("welcome.toast.creditFail.description") });
   };
@@ -864,6 +892,10 @@ export function WelcomeScreen({
       return;
     }
 
+    if (session?.user.id && tokenPaySyncInFlightRef.current) {
+      await tokenPaySyncInFlightRef.current.promise;
+    }
+
     if (getModelSource() === "tokenpay") {
       const connected = tokenPayConnected
         ? true
@@ -877,13 +909,15 @@ export function WelcomeScreen({
     const hasExternalSource = hasActiveExternalModelSource();
 
     if (
-      !demoModeActive &&
-      !hasExternalSource &&
       !hasPendingGameStartRequest(buildCreditConsumeOptions()) &&
-      credits !== null &&
-      credits <= LOW_CREDIT_THRESHOLD &&
-      !hasSpringQuota &&
-      !mayHaveUnclaimedSpringQuota
+      shouldShowInsufficientCreditsModal({
+        demoModeActive,
+        hasExternalSource,
+        hasPendingGameStartRequest: false,
+        credits,
+        hasSpringQuota,
+        mayHaveUnclaimedSpringQuota,
+      })
     ) {
       setIsLowCreditOpen(true);
       return;
@@ -892,14 +926,25 @@ export function WelcomeScreen({
     await startGameWithCreditGuard(demoModeActive);
   };
 
+  const handleOpenProfile = () => {
+    openUserProfile("profile");
+  };
+
   const handleOpenPayAsYouGo = () => {
-    setUserProfileDefaultTab("payAsYouGo");
-    setIsUserProfileOpen(true);
+    openUserProfile("payAsYouGo");
   };
 
   const handleOpenTokenPay = () => {
-    setUserProfileDefaultTab("tokenpay");
-    setIsUserProfileOpen(true);
+    openUserProfile("custom", { focusTokenWallet: true });
+  };
+
+  const handleTopUp = () => {
+    const target = resolveTopUpTarget({
+      modelSource,
+      tokenPayConnected,
+      credits,
+    });
+    openUserProfile(target.tab, { focusTokenWallet: target.focusTokenWallet });
   };
 
   const handleStartGameFromLowCreditModal = async () => {
@@ -970,9 +1015,13 @@ export function WelcomeScreen({
           open={isUserProfileOpen}
           onOpenChange={(open) => {
             setIsUserProfileOpen(open);
-            if (!open) setUserProfileDefaultTab(undefined);
+            if (!open) {
+              setUserProfileDefaultTab(undefined);
+              setFocusTokenWallet(false);
+            }
           }}
           email={user?.email}
+          displayName={userDisplayName}
           credits={credits ?? undefined}
           springCampaign={springCampaign}
           referralCode={referralCode}
@@ -985,6 +1034,7 @@ export function WelcomeScreen({
           onTokenPayConnectionChange={handleTokenPayConnectionChange}
           onCreditsChange={fetchCredits}
           defaultTab={userProfileDefaultTab}
+          focusTokenWallet={focusTokenWallet}
         />
         <LowCreditModal
           open={isLowCreditOpen}
@@ -1164,6 +1214,18 @@ export function WelcomeScreen({
                 className="justify-start"
                 onClick={() => {
                   setIsMobileMenuOpen(false);
+                  handleOpenGroup();
+                }}
+              >
+                {groupIcon}
+                {t("welcome.group.title")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="justify-start"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
                   setIsSetupOpen(true);
                 }}
               >
@@ -1171,18 +1233,32 @@ export function WelcomeScreen({
                 {t("welcome.settings")}
               </Button>
               {user ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="justify-start"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    setIsUserProfileOpen(true);
-                  }}
-                >
-                  <UserCircle size={16} />
-                  {t("welcome.account.info")}
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="justify-start"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      handleOpenProfile();
+                    }}
+                  >
+                    <UserCircle size={16} />
+                    {t("welcome.account.info")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="justify-start"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      handleTopUp();
+                    }}
+                  >
+                    <Coins size={16} weight="duotone" className="text-[var(--color-gold-dark)]" />
+                    {t("welcome.account.topUp")}
+                  </Button>
+                </>
               ) : (
                 <Button
                   type="button"
@@ -1262,7 +1338,7 @@ export function WelcomeScreen({
               href="https://github.com/oil-oil/wolfcha"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:flex items-center gap-1.5 rounded-md border-2 border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-1 text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-all group"
+              className="hidden sm:flex h-8 items-center gap-1.5 rounded-md border-2 border-[var(--border-color)] bg-[var(--bg-card)] px-2 text-[11px] text-[var(--text-primary)] hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-bg)] transition-all group"
               title="View on GitHub"
             >
               <GithubLogo size={15} className="group-hover:scale-110 transition-transform" />
@@ -1294,26 +1370,37 @@ export function WelcomeScreen({
             </Button>
 
             {user ? (
-              <button
-                type="button"
-                onClick={() => setIsUserProfileOpen(true)}
-                className="hidden md:flex items-center gap-2 rounded-md border-2 border-[var(--border-color)] bg-[var(--bg-card)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
-                title={t("welcome.account.viewInfo")}
-              >
-                <UserCircle size={16} />
-                <span className="truncate max-w-[160px]">{user.email ?? t("userProfile.loggedIn")}</span>
-                {modelSource === "tokenpay" && tokenPayConnected ? (
-                  <span className="opacity-70">{t("tokenPay.connectedShort")}</span>
-                ) : modelSource === "custom" ? (
-                  <span className="opacity-70">{t("customKey.title")}</span>
-                ) : (
-                  <span className="opacity-70">
-                    {springCampaignActiveNow ? t("welcome.account.tempQuotaShort", { count: effectiveSpringRemainingQuota }) : null}
-                    {springCampaignActiveNow ? " · " : null}
-                    {t("welcome.account.remaining", { count: creditsLoading ? "..." : (credits ?? 0) })}
-                  </span>
-                )}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleOpenProfile}
+                  className="flex h-8 max-w-[148px] lg:max-w-[168px] items-center gap-1.5 rounded-md border-2 border-[var(--border-color)] bg-[var(--bg-card)] pl-1.5 pr-2.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-bg)] transition-colors"
+                  title={t("welcome.account.viewInfo")}
+                >
+                  <Avatar className="h-5 w-5 shrink-0 border border-[var(--border-color)] bg-[var(--bg-secondary)]">
+                    {userAvatarUrl ? (
+                      <AvatarImage
+                        src={userAvatarUrl}
+                        alt={userDisplayName}
+                        className="object-cover"
+                      />
+                    ) : null}
+                    <AvatarFallback className="bg-[var(--color-accent-bg)] text-[10px] font-semibold text-[var(--color-gold-dark)]">
+                      {userAvatarInitial || <User size={12} weight="duotone" />}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="truncate">{userDisplayName}</span>
+                </button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleTopUp}
+                  className="h-8 shrink-0 gap-1.5 border-[var(--color-gold)]/70 px-2.5 text-xs text-[var(--text-primary)] hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-bg)]"
+                >
+                  <Coins size={15} weight="duotone" className="text-[var(--color-gold-dark)]" />
+                  {t("welcome.account.topUp")}
+                </Button>
+              </>
             ) : (
               <Button
                 type="button"
@@ -1323,18 +1410,6 @@ export function WelcomeScreen({
               >
                 <UserCircle size={16} />
                 {t("welcome.auth.signIn")}
-              </Button>
-            )}
-
-            {user && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsUserProfileOpen(true)}
-                className="h-8 text-xs gap-2 md:hidden"
-              >
-                <UserCircle size={16} />
-                {t("welcome.account.info")}
               </Button>
             )}
 
@@ -1349,31 +1424,67 @@ export function WelcomeScreen({
             </Button>
           </div>
 
-          <div className="flex sm:hidden items-center gap-2">
+          <div className="flex sm:hidden items-center gap-1.5">
             <LocaleSwitcher className="shrink-0" />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setIsSponsorOpen(true)}
-              className="h-8 text-xs gap-2"
-            >
-              <Handshake size={16} />
-              {t("welcome.sponsor.short")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleOpenGroup}
-              className="h-8 text-xs gap-2"
-            >
-              {groupIcon}
-              {t("welcome.group.short")}
-            </Button>
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleOpenProfile}
+                  className="flex h-8 max-w-[116px] items-center gap-1.5 rounded-md border-2 border-[var(--border-color)] bg-[var(--bg-card)] pl-1.5 pr-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-bg)] transition-colors"
+                  title={t("welcome.account.viewInfo")}
+                >
+                  <Avatar className="h-5 w-5 shrink-0 border border-[var(--border-color)] bg-[var(--bg-secondary)]">
+                    {userAvatarUrl ? (
+                      <AvatarImage
+                        src={userAvatarUrl}
+                        alt={userDisplayName}
+                        className="object-cover"
+                      />
+                    ) : null}
+                    <AvatarFallback className="bg-[var(--color-accent-bg)] text-[10px] font-semibold text-[var(--color-gold-dark)]">
+                      {userAvatarInitial || <User size={12} weight="duotone" />}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="truncate">{userDisplayName}</span>
+                </button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleTopUp}
+                  className="h-8 shrink-0 gap-1 border-[var(--color-gold)]/70 px-2.5 text-xs text-[var(--text-primary)] hover:border-[var(--color-accent)] hover:bg-[var(--color-accent-bg)]"
+                >
+                  <Coins size={14} weight="duotone" className="text-[var(--color-gold-dark)]" />
+                  {t("welcome.account.topUp")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsSponsorOpen(true)}
+                  className="h-8 text-xs gap-1.5 px-2.5"
+                >
+                  <Handshake size={16} />
+                  {t("welcome.sponsor.short")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleOpenGroup}
+                  className="h-8 text-xs gap-1.5 px-2.5"
+                >
+                  {groupIcon}
+                  {t("welcome.group.short")}
+                </Button>
+              </>
+            )}
             <Button
               type="button"
               variant="outline"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="h-8 w-8 px-0"
+              className="h-8 w-8 shrink-0 px-0"
               aria-label={t("welcome.mobileMenu.more")}
             >
               <DotsThreeOutlineVertical size={18} />

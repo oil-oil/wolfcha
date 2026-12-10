@@ -13,6 +13,8 @@ import {
   getTokendanceBaseUrl,
   getZenmuxApiKey,
   getModelSource,
+  isTokenPayConnected,
+  resetTokenPayStateForAuthChange,
   setTokenPayConnected,
 } from "@/lib/api-keys";
 import { clearGuestId, getGuestId, readGuestIdFromStorage } from "@/lib/demo-mode";
@@ -87,9 +89,16 @@ function buildStartIntentFingerprint(
 export function useCredits() {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [projectCredits, setCredits] = useState<number | null>(null);
+  const [projectCreditsState, setProjectCreditsState] = useState<{
+    userId: string;
+    credits: number;
+  } | null>(null);
+  const [creditsFetchedUserId, setCreditsFetchedUserId] = useState<string | null>(null);
   const [watchaBalance, setWatchaBalance] = useState({ userId: "", remaining: 0 });
   const creditsRequestVersion = useRef(0);
+  const lastAuthUserIdRef = useRef<string | null>(null);
+  const projectCredits =
+    user && projectCreditsState?.userId === user.id ? projectCreditsState.credits : null;
   const credits = useMemo(() => projectCredits === null ? null : projectCredits
     + (watchaBalance.userId === user?.id ? watchaBalance.remaining : 0), [projectCredits, watchaBalance, user?.id]);
   const [demoConfig, setDemoConfig] = useState<DemoModePublicConfigSnapshot>(() =>
@@ -126,7 +135,7 @@ export function useCredits() {
       total_referrals: number;
     } | null;
     if (!error && creditsRow) {
-      setCredits(creditsRow.credits);
+      setProjectCreditsState({ userId: user.id, credits: creditsRow.credits });
       setReferralCode(creditsRow.referral_code);
       setTotalReferrals(creditsRow.total_referrals);
     }
@@ -146,7 +155,10 @@ export function useCredits() {
     } catch {
       if (isCurrent()) setWatchaBalance({ userId: user.id, remaining: 0 });
     } finally {
-      if (isCurrent()) setLoading(false);
+      if (isCurrent()) {
+        setCreditsFetchedUserId(user.id);
+        setLoading(false);
+      }
     }
   }, [user]);
 
@@ -192,7 +204,7 @@ export function useCredits() {
       const dashscopeApiKey = customEnabled ? getDashscopeApiKey() : "";
       const tokendanceApiKey = customEnabled ? getTokendanceApiKey() : "";
       const hasCustomKey = Boolean(headerApiKey || dashscopeApiKey || tokendanceApiKey);
-      const tokenPayRequested = modelSource === "tokenpay";
+      const tokenPayRequested = modelSource === "tokenpay" && isTokenPayConnected();
       const tokendanceBaseUrl = customEnabled ? getTokendanceBaseUrl() : "";
       const requestInit: RequestInit = {
         method: "POST",
@@ -264,7 +276,7 @@ export function useCredits() {
           status: 502,
         };
       }
-      setCredits(payload.credits);
+      setProjectCreditsState({ userId: session.user.id, credits: payload.credits });
       if (Number.isSafeInteger(payload.watchaPayRemaining) && Number(payload.watchaPayRemaining) >= 0) {
         setWatchaBalance({ userId: session.user.id, remaining: Number(payload.watchaPayRemaining) });
       }
@@ -340,7 +352,7 @@ export function useCredits() {
       }
 
       if (payload.credits !== undefined) {
-        setCredits(payload.credits);
+        setProjectCreditsState({ userId: session.user.id, credits: payload.credits });
       }
 
       return {
@@ -382,7 +394,7 @@ export function useCredits() {
         bonusAmount?: number;
       };
 
-      setCredits(payload.credits);
+      setProjectCreditsState({ userId, credits: payload.credits });
       setDailyBonusClaimed(payload.bonusClaimed);
     } catch {
       // Silently fail - daily bonus is not critical
@@ -504,6 +516,9 @@ export function useCredits() {
     void supabase.auth.getSession()
       .then(({ data: { session } }) => {
         if (!active) return;
+        const nextUserId = session?.user.id ?? null;
+        lastAuthUserIdRef.current = nextUserId;
+        resetTokenPayStateForAuthChange(nextUserId);
         setSession(session);
         setUser(session?.user ?? null);
         if (session) {
@@ -513,17 +528,26 @@ export function useCredits() {
       .catch((error) => {
         console.error("[auth] failed to load initial session", error);
         if (!active) return;
+        lastAuthUserIdRef.current = null;
+        resetTokenPayStateForAuthChange(null);
         setSession(null);
         setUser(null);
       });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        if (
-          event === AUTH_EVENT.SIGNED_IN ||
-          event === AUTH_EVENT.SIGNED_OUT
+        const nextUserId = session?.user.id ?? null;
+        if (event === AUTH_EVENT.SIGNED_OUT) {
+          lastAuthUserIdRef.current = null;
+          resetTokenPayStateForAuthChange(null);
+        } else if (
+          event === AUTH_EVENT.SIGNED_IN &&
+          nextUserId !== lastAuthUserIdRef.current
         ) {
-          setTokenPayConnected(false);
+          lastAuthUserIdRef.current = nextUserId;
+          resetTokenPayStateForAuthChange(nextUserId);
+        } else if (nextUserId) {
+          lastAuthUserIdRef.current = nextUserId;
         }
         setSession(session);
         setUser(session?.user ?? null);
@@ -582,7 +606,8 @@ export function useCredits() {
 
       dailyBonusClaimedUserRef.current = null;
       springCampaignClaimedUserRef.current = null;
-      setCredits(null);
+      setProjectCreditsState(null);
+      setCreditsFetchedUserId(null);
       setReferralCode(null);
       setTotalReferrals(0);
       setSpringCampaign(null);
@@ -605,13 +630,15 @@ export function useCredits() {
     };
   }, [fetchCredits]);
 
+  const userCreditsPending = Boolean(user) && creditsFetchedUserId !== user?.id;
+
   return {
     user,
     session,
     credits,
     referralCode,
     totalReferrals,
-    loading: loading || demoConfigLoading,
+    loading: loading || demoConfigLoading || userCreditsPending,
     fetchCredits,
     consumeCredit,
     completeGameStartRequest,

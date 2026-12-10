@@ -26,9 +26,17 @@ test("model source keeps an explicit selection authoritative", () => {
     resolveModelSource({
       storedSource: "tokenpay",
       storedSourceExplicit: true,
-      tokenPayConnected: false,
+      tokenPayConnected: true,
     }),
     "tokenpay",
+  );
+  assert.equal(
+    resolveModelSource({
+      storedSource: "tokenpay",
+      storedSourceExplicit: true,
+      tokenPayConnected: false,
+    }),
+    "project",
   );
   assert.equal(
     resolveModelSource({

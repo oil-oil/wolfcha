@@ -313,14 +313,14 @@ function formatApiError(status: number, errorText: string): string {
   }
 
   if (recoveryAction === "top_up_balance") {
-    return `${QUOTA_EXHAUSTED_MARKER} TokenPay 余额不足，请到账户中心充值后重试`;
+    return `${QUOTA_EXHAUSTED_MARKER} Token 钱包余额不足，请到账户中心充值后重试`;
   }
   if (recoveryAction === "reauthorize_api_key") {
     setTokenPayConnected(false);
-    return "TokenPay 授权已失效，请到账户中心重新授权";
+    return "Token 钱包授权已失效，请到账户中心重新授权";
   }
   if (recoveryAction === "api_key_quota") {
-    return `${QUOTA_EXHAUSTED_MARKER} TokenPay API Key 已达到额度限制，请稍后重试或重新授权`;
+    return `${QUOTA_EXHAUSTED_MARKER} Token 钱包 API Key 已达到额度限制，请稍后重试或重新授权`;
   }
 
   if (isQuotaExhaustedError(status, errorText)) {
@@ -372,7 +372,7 @@ export function readStreamProtocolError(payload: unknown): string | null {
     code === "unauthorized"
   ) {
     setTokenPayConnected(false);
-    return "TokenPay 授权已失效，请到账户中心重新授权";
+    return "Token 钱包授权已失效，请到账户中心重新授权";
   }
   return message;
 }
@@ -863,11 +863,11 @@ async function generateCompletionBatchInternal(
         setTokenPayConnected(false);
       }
       const recoveryError = recoveryAction === "top_up_balance"
-        ? `${QUOTA_EXHAUSTED_MARKER} TokenPay 余额不足，请到账户中心充值后重试`
+        ? `${QUOTA_EXHAUSTED_MARKER} Token 钱包余额不足，请到账户中心充值后重试`
         : recoveryAction === "reauthorize_api_key"
-          ? "TokenPay 授权已失效，请到账户中心重新授权"
+          ? "Token 钱包授权已失效，请到账户中心重新授权"
           : recoveryAction === "api_key_quota"
-            ? `${QUOTA_EXHAUSTED_MARKER} TokenPay API Key 已达到额度限制，请稍后重试或重新授权`
+            ? `${QUOTA_EXHAUSTED_MARKER} Token 钱包 API Key 已达到额度限制，请稍后重试或重新授权`
             : null;
       return {
         ok: false,
