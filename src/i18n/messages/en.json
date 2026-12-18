@@ -990,8 +990,26 @@
     "listSeparator": ", "
   },
   "prompts": {
+    "decisionGrounding": {
+      "pendingNight": "Night {day}: Results have not been announced.",
+      "missingNight": "Night {day}: The record is missing; do not treat it as a peaceful night.",
+      "deaths": "Night {day}: {seats} eliminated; this was not a peaceful night.",
+      "peacefulNight": "Night {day}: No eliminations (peaceful night).",
+      "badge": "sheriff election",
+      "elimination": "elimination vote",
+      "abstained": "abstained",
+      "votedFor": "voted for Seat {seat}",
+      "ineligible": "ineligible to vote as a candidate",
+      "noVote": "no vote by you is recorded",
+      "vote": "Your Day {day} {kind}, round {round}: {vote}.",
+      "badgeCandidate": "You are a sheriff candidate this round and cannot vote for yourself or anyone else in the sheriff election.",
+      "rules": "When recounting votes, distinguish sheriff elections from elimination votes and voters from their targets. A total of several peaceful nights does not imply a consecutive streak. Player quotes are claims; only a role revealed by the host is publicly confirmed, and being voted out does not establish that someone was a wolf.\nWhen citing a speech, verify the speaker, day and full context. Account for corrections within the same speech rather than attributing a corrected slip as a current belief. Do not invent good-player checks. Use your own role and private checks when reasoning; do not list your own identity as unknown. You may keep information private or bluff as part of your strategy."
+    },
     "daySpeech": {
       "speakOrder": {
+        "upcoming": "Speaking-order check: still to speak after you: {seats}. ",
+        "last": "You are the last speaker. The next phase starts after this; give your conclusion now rather than waiting for replies that will not happen this round.",
+        "pending": "Those who have not spoken have no new position this round. Do not attribute a previous speaker’s words to them.",
         "status": "All participants in this speech round ({totalSpeakers} total, including both spoken and not-yet-spoken seats): {orderList}\nCurrent speaker: {currentSeat} (position {speakOrder}/{totalSpeakers})\nSeats with a public speech record: {spokenList}\nTurn already passed without a public speech record: {passedList}\nNot reached yet and without a public speech record: {unspokenList}\nThese are objective records for the current round only. The current speaker is not counted as having spoken until this speech is complete."
       },
       "campaign": {
@@ -1014,6 +1032,7 @@
         "section": "【Current position】\nYou are playing a live Werewolf game. You are not a commentator or a referee.\nYou only know information from your own perspective. You have your own personality, memory, team goal, and current pressure.\nIt is your turn to speak. {taskLine}\n{campaignRequirements}"
       },
       "guidelines": {
+        "outputLanguage": "Write each message bubble in English. Prior quotes and character names can remain in their original language.",
         "genshin": "【Speaking rules】\n1. Base judgments on current state and rules. Don't invent personas or catchphrases.\n2. Keep it concise.\n3. Keep it around 4-6 sentences total; 1-2 sentences per message bubble.\n4. You may continue reasoning from eliminated players' public speeches, role claims, claimed checks, votes, and badge transfers. Do not discard this evidence because a player was eliminated. Choose action targets only from this phase's legal options.\n5. Timeline constraint: last night's kill is locked before today's daytime speeches. Do NOT treat today's campaign/claims/speeches as the direct cause of last night's kill.\n\n【Output format】\nReturn a JSON string array, each element a message bubble. Example: [\"First spoken message.\",\"Second spoken message.\"]. Keep the outer square brackets and put only spoken text in each element. Do not return chat transcripts, role fields, repeated instructions, or JSON encoded inside a string.",
         "default": "【Ground rules】\n- Speak only from actual game information. NEVER fabricate speeches, votes, checks, or deaths.\n- Stay consistent: your speech must align with your own earlier speeches and votes this game; if you change a read, base it on new information and give a reason.\n- You may continue reasoning from eliminated players' public speeches, role claims, claimed checks, votes, and badge transfers. Do not discard this evidence because a player was eliminated. Choose action targets only from this phase's legal options.\n- First speaker must not reference earlier speeches.\n- Timeline constraint: last night's kill is locked before today's daytime speeches. Do NOT treat today's campaign/claims/speeches as the direct cause of last night's kill.\n- Use \"Seat X\" for players.\n- Avoid job-related analogies, workplace jargon, or out-of-game life stories. Speak like someone at a Werewolf table.\n\n【Output format】\nReturn a JSON string array, each item as one message bubble. Example: [\"First spoken message.\",\"Second spoken message.\"]. Keep the outer square brackets and put only spoken text in each element. Do not return chat transcripts, role fields, repeated instructions, or JSON encoded inside a string."
       },
@@ -1068,6 +1087,7 @@
       "user": "{gameContext}\n\n【Today's discussion】\n{todayTranscript}\n\n【Your speech today】\n{selfSpeech}\n\n{phaseHintSection}\n\n【Speaking order】\n{speakOrderHint}\n\nYour turn. Return a JSON array:"
     },
     "vote": {
+      "noPublicPosition": "You have not spoken publicly today.",
       "base": "【Identity】\nYou are Seat {seat} \"{name}\"\nRole: {role}\n\n{winCondition}",
       "task": "【Current phase】\nThis is the daytime elimination vote, not the sheriff election.\n\n【Voting rules】\nEach living player with voting rights chooses one currently eligible living player. The player with the most votes is eliminated; a tie proceeds to PK speeches and a revote under the game rules.\n\n【Task】\nChoose one player for your elimination vote. Decide independently using only the public facts, private information, and team objective visible to you.\n\nOptions: {options}",
       "option": "Seat {seat} ({name})",

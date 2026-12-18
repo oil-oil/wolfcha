@@ -89,21 +89,21 @@ for (const locale of ["zh", "en"] as const) {
   }
 }
 
-// SHA-256 of the complete PromptResult captured before excerpt mode was implemented.
+// Full-prompt snapshots for day one. English guidance is intentionally localized; Chinese snapshots are unchanged.
 const dayOnePromptBaselines: Record<string, string> = {
   "zh/false/DAY_SPEECH": "d30438db2b64df2571f426e57fafc70413daf727aeca08bb1d483add4e80e172",
   "zh/false/DAY_VOTE": "778be97ecf3be5e93d5a08c98452490eafd8cf802c5c66586695e2527246effe",
   "zh/true/DAY_SPEECH": "b27163a430aec1c4aae0e44add98eb0a54672223dcc405ef467ad39e13e9b467",
   "zh/true/DAY_VOTE": "778be97ecf3be5e93d5a08c98452490eafd8cf802c5c66586695e2527246effe",
-  "en/false/DAY_SPEECH": "991bfb6084f54710c345b3dd832a85504466f3978c3b4384f9b466a611f6df96",
-  "en/false/DAY_VOTE": "6095b5b04557dcf26e30db4f48c99ce7c524aabf64442a855279927a399665ee",
-  "en/true/DAY_SPEECH": "eb8b4846d6449f3a1aeb7cee4339ef2c9b49b9b982017b50749b905d231eab64",
-  "en/true/DAY_VOTE": "6095b5b04557dcf26e30db4f48c99ce7c524aabf64442a855279927a399665ee",
+  "en/false/DAY_SPEECH": "6335faa3a0e955043d48d88a6e929b95b79c2cdc76f5b8927f1a6e32d1e0d41f",
+  "en/false/DAY_VOTE": "f2ca25478d1be8d26b5815e36ad0eeb2789eb062703d365768b7e75d4ad57b95",
+  "en/true/DAY_SPEECH": "5f27ce8c10435c8e56d6a95ecd8c7749921624f3e0642ae6a42ffebc929c9cd9",
+  "en/true/DAY_VOTE": "f2ca25478d1be8d26b5815e36ad0eeb2789eb062703d365768b7e75d4ad57b95",
 };
 
 for (const locale of ["zh", "en"] as const) {
   for (const isGenshinMode of [false, true]) {
-    test(`第1天完整Prompt：${locale}/${isGenshinMode ? "原神" : "普通"}与摘录改动前逐字相同`, async () => {
+    test(`第1天完整Prompt：${locale}/${isGenshinMode ? "原神" : "普通"}匹配对应语言快照`, async () => {
       await import("@/lib/game-master");
       const { PhaseManager } = await import("../core/PhaseManager");
       setLocale(locale);
@@ -362,4 +362,27 @@ test("最后发言者得到明确收尾约束，投票输入末尾保留本人�
   assert.match(vote, /只有在你那次发言之后出现了新的身份声明、新的查验结果、警长归票或主持人公告，才可以改投/);
   assert.match(vote, /发言里没有说过要投谁，按 analysis 的结论决定/);
   assert.doesNotMatch(vote, /延续自己的公开结论/);
+});
+
+test("English player speech prompts keep generated guidance in English without translating transcript quotes", async () => {
+  await import("@/lib/game-master");
+  const { PhaseManager } = await import("../core/PhaseManager");
+  setLocale("en");
+  try {
+    const state = seerFeedbackState();
+    const quote = "我是1号预言家，首夜查杀2号。";
+    const manager = new PhaseManager();
+    for (const phase of ["DAY_SPEECH", "DAY_BADGE_SPEECH", "DAY_PK_SPEECH", "DAY_LAST_WORDS"] as const) {
+      state.phase = phase;
+      const prompt = manager.getPrompt(phase, { state }, state.players[0])!;
+      assert.match(prompt.system, /Write each message bubble in English/);
+      assert.ok(prompt.user.includes(quote));
+      const guidance = prompt.user.split("<decision_grounding>")[1];
+      assert.match(guidance, /Night 1:/);
+      assert.match(guidance, /Speaking-order check:/);
+      assert.doesNotMatch(guidance, /[\p{Script=Han}]/u);
+    }
+  } finally {
+    setLocale("zh");
+  }
 });
