@@ -65,7 +65,7 @@ export class DaySpeechPhase extends GamePhase {
   }
 
   getPrompt(context: GameContext, player: Player): PromptResult {
-    const { t } = getI18n();
+    const { t, locale } = getI18n();
     const state = context.state;
     // 警长竞选发言(及警徽 PK)发生在夜间死亡正式公布之前，必须与 BadgePhase 的报名/竞选投票
     // 一样隐藏未公布的夜间结果（平安夜/今日死亡），否则会提前泄露"昨晚是否死人"。
@@ -163,9 +163,10 @@ export class DaySpeechPhase extends GamePhase {
             : t("prompts.daySpeech.task.dayDiscussion");
 
     const taskSection = t("prompts.daySpeech.task.section", { taskLine, campaignRequirements: phaseRequirements ? "\n" + phaseRequirements : "" });
-    const guidelinesSection = isGenshinMode
+    const guidelinesSection = (isGenshinMode
       ? t("prompts.daySpeech.guidelines.genshin")
-      : t("prompts.daySpeech.guidelines.default");
+      : t("prompts.daySpeech.guidelines.default")) +
+      (locale === "en" ? `\n${t("prompts.daySpeech.guidelines.outputLanguage")}` : "");
     // 只写明该身份在本环节通常要完成的事，不指向任何具体座位。缺少它时模型会照着前面几位的
     // 发言风格续写：私有信息不进入发言却进入投票，表现为“说一套做一套”。
     const goalPhase = isLastWords ? "lastWords" : isCampaignSpeech ? "campaign" : "discussion";
@@ -199,9 +200,11 @@ export class DaySpeechPhase extends GamePhase {
       selfSpeech: selfSpeechContext || t("prompts.daySpeech.userNoSelfSpeech"),
       phaseHintSection,
       speakOrderHint,
-    }) + `\n\n${buildDecisionGrounding(state, player)}\n本轮发言顺序核对：你之后尚待发言：${formatSeatList(speechRound.yetToSpeakSeats)}。${speechRound.yetToSpeakSeats.length === 0
-      ? "你是本轮最后发言者，之后直接进入下一阶段；现在给出结论，不要等待本轮不存在的后续回应。"
-      : "尚未发言者没有本轮新观点，不要把前一位的话归到他们名下。"}`;
+    }) + `\n\n${buildDecisionGrounding(state, player)}\n${t("prompts.daySpeech.speakOrder.upcoming", {
+      seats: formatSeatList(speechRound.yetToSpeakSeats),
+    })}${t(speechRound.yetToSpeakSeats.length === 0
+      ? "prompts.daySpeech.speakOrder.last"
+      : "prompts.daySpeech.speakOrder.pending")}`;
 
     return { system, user, systemParts };
   }

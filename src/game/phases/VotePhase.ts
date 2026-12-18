@@ -184,7 +184,7 @@ export class VotePhase extends GamePhase {
         seat: exampleSeat,
         reason: t("prompts.vote.reasonExample"),
       }),
-    }) + `\n\n${buildDecisionGrounding(state, player)}\n<my_public_position>\n${selfSpeech || "本日没有本人公开发言"}\n</my_public_position>\n${t("prompts.vote.decisionRule")}`;
+    }) + `\n\n${buildDecisionGrounding(state, player)}\n<my_public_position>\n${selfSpeech || t("prompts.vote.noPublicPosition")}\n</my_public_position>\n${t("prompts.vote.decisionRule")}`;
 
     return { system, user, systemParts };
   }
