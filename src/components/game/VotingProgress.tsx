@@ -6,9 +6,10 @@ import { useTranslations } from "next-intl";
 
 interface VotingProgressProps {
   gameState: GameState;
+  onAbstain?: () => void;
 }
 
-export function VotingProgress({ gameState }: VotingProgressProps) {
+export function VotingProgress({ gameState, onAbstain }: VotingProgressProps) {
   const t = useTranslations();
   const alivePlayers = gameState.players.filter(p => p.alive);
   const isBadgeElection = gameState.phase === "DAY_BADGE_ELECTION";
@@ -26,6 +27,8 @@ export function VotingProgress({ gameState }: VotingProgressProps) {
     ? alivePlayers.filter(p => !candidates.includes(p.seat))
     : alivePlayers.filter(p => p.playerId !== revealedIdiotId && !pkTargets.includes(p.seat));
   const totalVoters = eligibleVoters.length;
+  const canAbstain = gameState.phase === "DAY_VOTE" &&
+    eligibleVoters.some((player) => player.isHuman && votes[player.playerId] === undefined);
   const votedCount = eligibleVoters.reduce((count, voter) => {
     return votes[voter.playerId] !== undefined ? count + 1 : count;
   }, 0);
@@ -47,9 +50,20 @@ export function VotingProgress({ gameState }: VotingProgressProps) {
         </span>
       </div>
 
-      <p className="text-xs text-[var(--text-muted)]">
-        {t("votingProgress.detailsAfterRound")}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-[var(--text-muted)]">
+          {t("votingProgress.detailsAfterRound")}
+        </p>
+        {canAbstain && onAbstain && (
+          <button
+            type="button"
+            className="rounded border border-[var(--border-color)] px-3 py-1.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            onClick={onAbstain}
+          >
+            {t("votingProgress.abstain")}
+          </button>
+        )}
+      </div>
 
       {/* 未投票玩家 */}
       {votedCount < totalVoters && votedCount > 0 && (

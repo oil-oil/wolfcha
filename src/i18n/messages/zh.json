@@ -701,6 +701,7 @@
     "voteCount": "{count}票"
   },
   "votingProgress": {
+    "abstain": "弃票",
     "votedCount": "{voted}/{total} 已投票",
     "detailsAfterRound": "本轮结算后公布票型",
     "waitingLabel": "等待中:",
