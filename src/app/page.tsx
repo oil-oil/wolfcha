@@ -1542,6 +1542,10 @@ export default function Home() {
                       selectedSeat={selectedSeat}
                       isWaitingForAI={isWaitingForAI}
                       onConfirmAction={confirmSelectedSeat}
+                      onAbstainVote={isRoleRevealOpen ? undefined : () => {
+                        setSelectedSeat(null);
+                        void handleHumanVote(null);
+                      }}
                       onCancelSelection={() => setSelectedSeat(null)}
                       onNightAction={handleNightActionConfirm}
                       onBadgeSignup={handleBadgeSignup}

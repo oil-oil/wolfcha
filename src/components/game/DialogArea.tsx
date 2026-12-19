@@ -272,6 +272,7 @@ interface DialogAreaProps {
   selectedSeat?: number | null;
   isWaitingForAI?: boolean;
   onConfirmAction?: () => void;
+  onAbstainVote?: () => void;
   onCancelSelection?: () => void;
   onNightAction?: (seat: number, actionType?: WitchActionType) => void;
   onBadgeSignup?: (wants: boolean) => void;
@@ -387,6 +388,7 @@ export function DialogArea({
   selectedSeat = null,
   isWaitingForAI = false,
   onConfirmAction,
+  onAbstainVote,
   onCancelSelection,
   onNightAction,
   onBadgeSignup,
@@ -1110,7 +1112,7 @@ export function DialogArea({
               <span className="w-2 h-2 bg-[var(--color-accent)] rounded-full animate-pulse" />
               {gameState.phase === "DAY_BADGE_ELECTION" ? t("dialog.badgeElectionInProgress") : t("dialog.voteInProgress")}
             </div>
-            <VotingProgress gameState={gameState} />
+            <VotingProgress gameState={gameState} onAbstain={onAbstainVote} />
           </div>
         )}
 

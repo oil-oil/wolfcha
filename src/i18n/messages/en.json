@@ -692,6 +692,7 @@
   }
   ,
   "votingProgress": {
+    "abstain": "Abstain",
     "votedCount": "{voted}/{total} voted",
     "detailsAfterRound": "Vote details appear after the round is resolved.",
     "waitingLabel": "Waiting:",

@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
 import { ALL_MODELS, PLAYER_MODELS, PROJECT_MODELS, isWolfRole, type GameState, type Player, type Phase, type Role, type DevPreset, type ModelRef, type StartGameOptions } from "@/types/game";
-import { gameStateAtom, isValidTransition, clearPersistedGameState, isRestorableGameState } from "@/store/game-machine";
+import { gameStateAtom, PHASE_CONFIGS, isValidTransition, clearPersistedGameState, isRestorableGameState } from "@/store/game-machine";
 import { GameEntryGate } from "@/lib/game-entry-gate";
 import { createGameMatchingRoster } from "@/components/matching/game-matching-roster";
 import type { MatchingRoster } from "@/components/matching/matching-roster";
@@ -37,6 +37,7 @@ import {
   generateDailySummary,
   getRandomHumanSeat,
   generateWhiteWolfKingBoomDecision,
+  AI_VOTE_ABSTAIN,
 } from "@/lib/game-master";
 import { buildGenshinModelRefs, generateCharacters, generateGenshinModeCharacters, sampleModelRefs, type GeneratedCharacter } from "@/lib/character-generator";
 import { getSystemMessages, getUiText } from "@/lib/game-texts";
@@ -1915,7 +1916,7 @@ export function useGameLogic() {
   }, [isSpeechBlocked, getToken, runDaySpeechAction, setWaitingForNextRound]);
 
   /** 人类投票 */
-  const handleHumanVote = useCallback(async (targetSeat: number) => {
+  const handleHumanVote = useCallback(async (targetSeat: number | null) => {
     if (!humanPlayer) return;
     if (!humanPlayer.alive) return;
 
@@ -1925,10 +1926,10 @@ export function useGameLogic() {
 
     const baseState = baseState0;
     if (baseState.phase !== "DAY_VOTE" && baseState.phase !== "DAY_BADGE_ELECTION") return;
-    const targetPlayer = baseState.players.find((p) => p.seat === targetSeat);
-    if (!targetPlayer || !targetPlayer.alive) return;
+    if (targetSeat !== null && !baseState.players.some((p) => p.seat === targetSeat && p.alive)) return;
 
     if (baseState.phase === "DAY_BADGE_ELECTION") {
+      if (targetSeat === null) return;
       if (typeof baseState.badge.votes?.[humanPlayer.playerId] === "number") return;
       const candidates = baseState.badge.candidates || [];
       if (candidates.includes(humanPlayer.seat)) {
@@ -1951,20 +1952,20 @@ export function useGameLogic() {
       return;
     }
 
-    if (typeof baseState.votes[humanPlayer.playerId] === "number") return;
-    if (baseState.pkSource === "vote" && Array.isArray(baseState.pkTargets) && baseState.pkTargets.length > 0) {
-      if (!baseState.pkTargets.includes(targetSeat)) {
-        console.warn("[wolfcha] Vote target not in PK list");
-        return;
-      }
+    if (!PHASE_CONFIGS.DAY_VOTE.requiresHumanInput(humanPlayer, baseState)) return;
+    if (targetSeat !== null) {
+      const targetPlayer = baseState.players.find((p) => p.seat === targetSeat);
+      if (!targetPlayer || !PHASE_CONFIGS.DAY_VOTE.canSelectPlayer(humanPlayer, targetPlayer, baseState)) return;
     }
+
+    const vote = targetSeat ?? AI_VOTE_ABSTAIN;
 
     // 使用函数式更新确保获取最新状态（解决AI投票后状态同步问题）
     let updatedState: GameState | null = null;
     setGameState((prevState) => {
       updatedState = {
         ...prevState,
-        votes: { ...prevState.votes, [humanPlayer.playerId]: targetSeat },
+        votes: { ...prevState.votes, [humanPlayer.playerId]: vote },
       };
       return updatedState;
     });
